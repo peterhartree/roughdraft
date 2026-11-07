@@ -105,7 +105,7 @@ interface DisplayPathAbbreviation {
 }
 
 const DISPLAY_PATH_ABBREVIATIONS: DisplayPathAbbreviation[] = [
-  { prefix: "~/Documents/Projects", replacement: "" },
+  { prefix: "~/Projects", replacement: "" },
   { prefix: "~/.agents/skills/chief-of-staff", replacement: "/chief-of-staff" },
 ];
 

@@ -98,19 +98,19 @@ describe("app navigation", () => {
 
 describe("display path abbreviation", () => {
   it("abbreviates a known prefix in tilde form", () => {
-    expect(abbreviateDisplayPath("~/Documents/Projects/work/p38")).toBe(
+    expect(abbreviateDisplayPath("~/Projects/work/p38")).toBe(
       "/work/p38",
     );
   });
 
   it("abbreviates the expanded home form of a known prefix", () => {
-    expect(abbreviateDisplayPath("/Users/ph/Documents/Projects/work/p38")).toBe(
+    expect(abbreviateDisplayPath("/Users/ph/Projects/work/p38")).toBe(
       "/work/p38",
     );
   });
 
   it("shows an abbreviated folder itself as a root path", () => {
-    expect(abbreviateDisplayPath("~/Documents/Projects")).toBe("/");
+    expect(abbreviateDisplayPath("~/Projects")).toBe("/");
   });
 
   it("applies the replacement of a later abbreviation entry", () => {
@@ -120,8 +120,8 @@ describe("display path abbreviation", () => {
   });
 
   it("leaves paths without a known prefix unchanged", () => {
-    expect(abbreviateDisplayPath("~/Documents/www/Tools")).toBe(
-      "~/Documents/www/Tools",
+    expect(abbreviateDisplayPath("~/www/Tools")).toBe(
+      "~/www/Tools",
     );
   });
 
@@ -133,7 +133,7 @@ describe("display path abbreviation", () => {
 
   it("abbreviates the parent path shown for an open file", () => {
     expect(
-      formatOpenFileParentPath("/Users/ph/Documents/Projects/work/p38/plan.md"),
+      formatOpenFileParentPath("/Users/ph/Projects/work/p38/plan.md"),
     ).toBe("/work/p38");
   });
 
