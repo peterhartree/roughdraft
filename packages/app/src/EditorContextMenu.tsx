@@ -299,6 +299,9 @@ export function EditorContextMenu({
       canAddRowBefore: currentEditor?.can().addRowBefore() ?? false,
       canAddRowAfter: currentEditor?.can().addRowAfter() ?? false,
       canDeleteRow: currentEditor?.can().deleteRow() ?? false,
+      canAddColumnBefore: currentEditor?.can().addColumnBefore() ?? false,
+      canAddColumnAfter: currentEditor?.can().addColumnAfter() ?? false,
+      canDeleteColumn: currentEditor?.can().deleteColumn() ?? false,
     }),
   }) ?? {
     isBoldActive: false,
@@ -319,6 +322,9 @@ export function EditorContextMenu({
     canAddRowBefore: false,
     canAddRowAfter: false,
     canDeleteRow: false,
+    canAddColumnBefore: false,
+    canAddColumnAfter: false,
+    canDeleteColumn: false,
   };
 
   const close = useCallback(() => {
@@ -1188,42 +1194,60 @@ export function EditorContextMenu({
                     className="my-1 h-px bg-slate-100 dark:bg-slate-700"
                     aria-hidden="true"
                   />
-                  <button
-                    type="button"
-                    data-testid="editor-context-menu-action-insert-row-above"
-                    className="block w-full rounded-xl px-3 py-2 text-left text-sm text-slate-700 dark:text-slate-300 transition hover:bg-slate-50 dark:hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-50"
-                    disabled={!selectionMenuState.canAddRowBefore}
-                    onClick={() => {
-                      editor?.chain().focus().addRowBefore().run();
-                      close();
-                    }}
-                  >
-                    Insert row above
-                  </button>
-                  <button
-                    type="button"
-                    data-testid="editor-context-menu-action-insert-row-below"
-                    className="block w-full rounded-xl px-3 py-2 text-left text-sm text-slate-700 dark:text-slate-300 transition hover:bg-slate-50 dark:hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-50"
-                    disabled={!selectionMenuState.canAddRowAfter}
-                    onClick={() => {
-                      editor?.chain().focus().addRowAfter().run();
-                      close();
-                    }}
-                  >
-                    Insert row below
-                  </button>
-                  <button
-                    type="button"
-                    data-testid="editor-context-menu-action-delete-row"
-                    className="block w-full rounded-xl px-3 py-2 text-left text-sm text-slate-700 dark:text-slate-300 transition hover:bg-slate-50 dark:hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-50"
-                    disabled={!selectionMenuState.canDeleteRow}
-                    onClick={() => {
-                      editor?.chain().focus().deleteRow().run();
-                      close();
-                    }}
-                  >
-                    Delete table row
-                  </button>
+                  {(
+                    [
+                      [
+                        "insert-row-above",
+                        "Insert row above",
+                        selectionMenuState.canAddRowBefore,
+                        "addRowBefore",
+                      ],
+                      [
+                        "insert-row-below",
+                        "Insert row below",
+                        selectionMenuState.canAddRowAfter,
+                        "addRowAfter",
+                      ],
+                      [
+                        "delete-row",
+                        "Delete row",
+                        selectionMenuState.canDeleteRow,
+                        "deleteRow",
+                      ],
+                      [
+                        "insert-column-left",
+                        "Insert column left",
+                        selectionMenuState.canAddColumnBefore,
+                        "addColumnBefore",
+                      ],
+                      [
+                        "insert-column-right",
+                        "Insert column right",
+                        selectionMenuState.canAddColumnAfter,
+                        "addColumnAfter",
+                      ],
+                      [
+                        "delete-column",
+                        "Delete column",
+                        selectionMenuState.canDeleteColumn,
+                        "deleteColumn",
+                      ],
+                    ] as const
+                  ).map(([id, label, enabled, command]) => (
+                    <button
+                      key={id}
+                      type="button"
+                      data-testid={`editor-context-menu-action-${id}`}
+                      className="block w-full rounded-xl px-3 py-2 text-left text-sm text-slate-700 dark:text-slate-300 transition hover:bg-slate-50 dark:hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-50"
+                      disabled={!enabled}
+                      onClick={() => {
+                        editor?.chain().focus()[command]().run();
+                        close();
+                      }}
+                    >
+                      {label}
+                    </button>
+                  ))}
                   <div
                     className="my-1 h-px bg-slate-100 dark:bg-slate-700"
                     aria-hidden="true"
