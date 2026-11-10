@@ -72,6 +72,7 @@ import {
 } from "./rich-clipboard";
 import type { Page, StorageBackend } from "./storage";
 import { useReviewLayoutShiftAnimation } from "./useReviewLayoutShiftAnimation";
+import { useWideContentWidth } from "./wide-content-width";
 import {
   getDocumentFindShortcutAction,
   getInteractionModeShortcutTarget,
@@ -328,6 +329,7 @@ export function DocumentWorkspace({
     null,
   );
   const workspaceScrollRef = useRef<HTMLDivElement | null>(null);
+  useWideContentWidth(workspaceScrollRef);
   const lastRestoreRequestIdRef = useRef<number | null>(null);
   const [editorViewControllerEntry, setEditorViewControllerEntry] = useState<{
     path: string | null;

@@ -1070,7 +1070,20 @@
     display: grid;
     /* comments present: document on the left, fixed-width rail on the right */
     --review-rail-width: 18rem;
-    grid-template-columns: minmax(0, 1fr) var(--review-rail-width);
+    /* On a wide window the document column stops growing once it holds the
+       text, or the widest image, diagram or fixed-width table that breaks out
+       of it (wide-content-width.ts), with the page's padding, so the rail and
+       the outline stay beside the text. The two columns are centred
+       together. */
+    --review-main-max: calc(
+      max(46.5rem, var(--review-wide-content, 0px)) +
+      2 *
+      3.5rem
+    );
+    grid-template-columns:
+      minmax(0, var(--review-main-max))
+      var(--review-rail-width);
+    justify-content: center;
     align-items: start;
     column-gap: 2rem;
   }
@@ -1078,7 +1091,9 @@
   /* no comments: rail collapses to nothing and the document re-centers */
   .review-layout-grid.review-layout-grid--centered {
     --review-rail-width: 0rem;
-    grid-template-columns: minmax(0, 1fr) var(--review-rail-width);
+    grid-template-columns:
+      minmax(0, var(--review-main-max))
+      var(--review-rail-width);
     column-gap: 0rem;
   }
 

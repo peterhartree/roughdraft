@@ -47,6 +47,8 @@ const CONTENT_CARD_SELECTOR = '[data-testid="document-content-card"]';
 const OUTLINE_TOP_OFFSET = 16;
 const PINNED_OUTLINE_TEXT_GAP = 24;
 const PINNED_OUTLINE_EDGE_GAP = 40;
+/** Space between the outline and the page when it sits beside the page. */
+const PINNED_OUTLINE_PAGE_GAP = 16;
 const TICKS_TEXT_GAP = 44;
 const TICK_POPOVER_OPEN_DELAY_MS = 60;
 const TICK_POPOVER_CLOSE_DELAY_MS = 260;
@@ -434,16 +436,21 @@ export function DocumentOutline({
     const textLeft = firstHeading.getBoundingClientRect().left;
     const layout = getDocumentOutlineMarginLayout(textLeft - scrollerRect.left);
     const pinnedWidth = layout.mode === "pinned" ? layout.width : 0;
-    // Pinned, the outline keeps to the page's left edge, so the room between
-    // it and the text grows with the window; it moves in towards the text
-    // only when the page edge is too close.
+    // Pinned, the outline sits just left of the page, clear of anything that
+    // breaks out of the text column, when the window leaves room for it there.
+    // Otherwise it keeps to the page's left edge, moving in towards the text
+    // only when that edge is too close.
     const pageLeft =
       scroller.querySelector(CONTENT_CARD_SELECTOR)?.getBoundingClientRect()
         .left ?? scrollerRect.left;
-    const pinnedLeft = Math.min(
-      pageLeft + PINNED_OUTLINE_EDGE_GAP,
-      textLeft - PINNED_OUTLINE_TEXT_GAP - pinnedWidth,
-    );
+    const besidePage = pageLeft - PINNED_OUTLINE_PAGE_GAP - pinnedWidth;
+    const pinnedLeft =
+      besidePage >= scrollerRect.left + PINNED_OUTLINE_EDGE_GAP
+        ? besidePage
+        : Math.min(
+            pageLeft + PINNED_OUTLINE_EDGE_GAP,
+            textLeft - PINNED_OUTLINE_TEXT_GAP - pinnedWidth,
+          );
     const height = headerHeight();
     const next: MarginGeometry = {
       mode: layout.mode,

@@ -210,10 +210,10 @@ test.describe("document outline", () => {
     await expect(target).toHaveAttribute("aria-current", "location");
   });
 
-  test("anchors the pinned outline to the page's left edge in a wide window", async ({
+  test("keeps the page and the pinned outline beside the text in a wide window", async ({
     page,
   }) => {
-    await page.setViewportSize({ width: 2200, height: 900 });
+    await page.setViewportSize({ width: 2600, height: 900 });
     await openMarkdownFile(page, filePath);
 
     const outline = page.getByTestId("document-outline");
@@ -225,13 +225,12 @@ test.describe("document outline", () => {
     const headingBox = await headingInEditor(page, "Summary").boundingBox();
     if (!outlineBox || !cardBox || !headingBox)
       throw new Error("missing geometry");
-    // A modest gutter from the page's edge, with the spare room between the
-    // outline and the text.
-    expect(outlineBox.x - cardBox.x).toBeGreaterThanOrEqual(32);
-    expect(outlineBox.x - cardBox.x).toBeLessThanOrEqual(48);
-    expect(headingBox.x - (outlineBox.x + outlineBox.width)).toBeGreaterThan(
-      100,
-    );
+    // The page stops growing at the text's width plus its padding, and the
+    // outline sits just left of it rather than at the window's edge.
+    expect(cardBox.width).toBeLessThan(900);
+    expect(cardBox.x - (outlineBox.x + outlineBox.width)).toBeGreaterThan(8);
+    expect(cardBox.x - (outlineBox.x + outlineBox.width)).toBeLessThan(24);
+    expect(headingBox.x - (outlineBox.x + outlineBox.width)).toBeLessThan(100);
   });
 
   test("collapses to ticks when the margin is narrow and expands on hover @smoke", async ({
