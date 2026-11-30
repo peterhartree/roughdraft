@@ -1587,7 +1587,10 @@ export function App() {
     startupState.recentDocuments,
   );
   const [fileSwitcherOpen, setFileSwitcherOpen] = useState(false);
-  const [openFileSidebarVisible, setOpenFileSidebarVisible] = useState(true);
+  // An embedder can start with the file sidebar collapsed (?sidebar=0): Workbench's doc pane is too narrow for it.
+  const [openFileSidebarVisible, setOpenFileSidebarVisible] = useState(
+    () => new URLSearchParams(window.location.search).get("sidebar") !== "0",
+  );
   const [closeAllConfirmationOpen, setCloseAllConfirmationOpen] =
     useState(false);
   const [closeAllError, setCloseAllError] = useState<string | null>(null);
