@@ -15,6 +15,7 @@ import {
   useState,
 } from "react";
 
+import { CommentAnchorPopover } from "./CommentAnchorPopover";
 import { CommentEditorList } from "./CommentEditorList";
 import {
   type CriticChangeAttrs,
@@ -1690,7 +1691,24 @@ const RichTextEditorSurface = memo(function RichTextEditorSurface({
         getCommentIds(event.target),
         selectedCommentIdRef.current,
       );
-      if (nextCommentId) setSelectedCommentId(nextCommentId);
+      if (!nextCommentId) return;
+      // Put the caret where the click landed before the highlight update re-renders the anchor:
+      // ProseMirror reads a plain click's caret on the next selectionchange, and that re-render
+      // would otherwise restore the old selection first, so the click never reaches the comment.
+      if (window.getSelection()?.isCollapsed) {
+        const hit = editor.view.posAtCoords({
+          left: event.clientX,
+          top: event.clientY,
+        });
+        if (hit && editor.state.selection.from !== hit.pos) {
+          editor.view.dispatch(
+            editor.state.tr.setSelection(
+              TextSelection.create(editor.state.doc, hit.pos),
+            ),
+          );
+        }
+      }
+      setSelectedCommentId(nextCommentId);
     };
 
     editorElement.addEventListener("mouseover", handleMouseOver);
@@ -2189,6 +2207,7 @@ const RichTextEditorSurface = memo(function RichTextEditorSurface({
   }, []);
 
   const hasReviewRail = comments.size > 0 || criticChanges.length > 0;
+  const documentMainRef = useRef<HTMLDivElement>(null);
   const documentShellRef = useReviewLayoutShiftAnimation<HTMLDivElement>(
     hasReviewRail,
     ".document-rich-text-layout .tiptap > :not(.tableWrapper, img[data-breakout], .mermaid-block[data-breakout])",
@@ -2212,12 +2231,12 @@ const RichTextEditorSurface = memo(function RichTextEditorSurface({
       "review-layout-grid--centered",
   );
   const documentMainClass = cn(
-    "document-page-main w-full min-w-0",
+    "document-page-main relative w-full min-w-0",
     layout === "embedded-demo" ? "max-w-none" : "review-layout-main",
   );
   const contentInsetClass = layout === "embedded-demo" ? "pb-0" : "pb-24";
   const fallbackClass = cn(
-    "document-comment-fallback mb-4",
+    "document-comment-fallback",
     layout === "embedded-demo" ? "hidden" : "min-[1100px]:hidden",
   );
   const reviewRailClass = cn(
@@ -2237,33 +2256,39 @@ const RichTextEditorSurface = memo(function RichTextEditorSurface({
         data-testid="document-page-shell"
         className={documentShellClass}
       >
-        <div className={documentMainClass}>
+        <div ref={documentMainRef} className={documentMainClass}>
           {activeComments.length > 0 ? (
-            <CommentEditorList
-              comments={activeComments}
+            <CommentAnchorPopover
+              editor={editor}
+              commentIds={activeCommentIds}
+              containerRef={documentMainRef}
               className={fallbackClass}
-              testId="document-comment-fallback"
-              selectedCommentId={selectedCommentId}
-              hoveredCommentId={hoveredCommentId}
-              onDeleteComment={deleteComment}
-              onUpdateComment={(commentId, nextContent) => {
-                updateComment(commentId, (current) => ({
-                  ...current,
-                  content: nextContent,
-                }));
-              }}
-              onReplyComment={replyToComment}
-              onReactComment={reactToComment}
-              onSelectComment={selectComment}
-              onHoverComment={setHoveredCommentId}
-              pendingFocusCommentId={pendingFocusCommentId}
-              newCommentDraftIds={newCommentDraftIds}
-              onAutoFocusComment={(commentId) => {
-                setPendingFocusCommentId((current) =>
-                  current === commentId ? null : current,
-                );
-              }}
-            />
+            >
+              <CommentEditorList
+                comments={activeComments}
+                testId="document-comment-fallback"
+                selectedCommentId={selectedCommentId}
+                hoveredCommentId={hoveredCommentId}
+                onDeleteComment={deleteComment}
+                onUpdateComment={(commentId, nextContent) => {
+                  updateComment(commentId, (current) => ({
+                    ...current,
+                    content: nextContent,
+                  }));
+                }}
+                onReplyComment={replyToComment}
+                onReactComment={reactToComment}
+                onSelectComment={selectComment}
+                onHoverComment={setHoveredCommentId}
+                pendingFocusCommentId={pendingFocusCommentId}
+                newCommentDraftIds={newCommentDraftIds}
+                onAutoFocusComment={(commentId) => {
+                  setPendingFocusCommentId((current) =>
+                    current === commentId ? null : current,
+                  );
+                }}
+              />
+            </CommentAnchorPopover>
           ) : null}
           <div className={contentInsetClass}>
             <div
