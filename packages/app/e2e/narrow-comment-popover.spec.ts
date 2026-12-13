@@ -161,4 +161,51 @@ test.describe("comments in a window too narrow for the rail", () => {
     const popoverBox = await box(popover);
     expect(popoverBox.y).toBeGreaterThanOrEqual(anchorBox.y + anchorBox.height);
   });
+
+  test("keeps a hovered reply dark in dark mode", async ({ page }) => {
+    await page.emulateMedia({ colorScheme: "dark" });
+    const filePath = writeProjectFile(
+      projectDir,
+      "dark.md",
+      [
+        "# Dark",
+        "",
+        ...filler.flatMap((p) => [p, ""]),
+        "This has {==commented words==}{>>Needs a source<<}{#c1} in it.",
+        "",
+        "---",
+        "comments:",
+        "  c1:",
+        "    by: user",
+        "    at: 2026-12-13T10:00:00.000Z",
+        "  c2:",
+        "    by: user",
+        "    at: 2026-12-13T10:01:00.000Z",
+        "    body: A reply in the thread",
+        "    re: c1",
+        "",
+      ].join("\n"),
+    );
+
+    await openMarkdownFile(page, filePath);
+    await richTextEditor(page)
+      .locator(".comment-anchor[data-comment-ids]")
+      .first()
+      .click();
+    const popover = page.getByTestId("document-comment-popover");
+    const reply = popover.getByText("A reply in the thread");
+    await expect(reply).toBeVisible();
+    await reply.hover();
+    await page.screenshot({
+      path: `${test.info().outputDir}/dark-reply-hover.png`,
+    });
+
+    const whiteBackgrounds = await popover.evaluate((root) =>
+      [root, ...root.querySelectorAll("*")].filter(
+        (element) =>
+          getComputedStyle(element).backgroundColor === "rgb(255, 255, 255)",
+      ).length,
+    );
+    expect(whiteBackgrounds).toBe(0);
+  });
 });
