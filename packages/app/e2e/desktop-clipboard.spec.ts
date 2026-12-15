@@ -64,7 +64,7 @@ test("writes to the system clipboard through the Electron permission boundary @s
     await expect(richTextEditor(window)).toContainText("selected text");
 
     for (const [action, expected] of [
-      ["copy", "selected text"],
+      ["copy-as-rich-text", "selected text"],
       ["copy-as-markdown", "**selected text**"],
     ]) {
       await selectRichText(window, "selected text");
@@ -77,7 +77,7 @@ test("writes to the system clipboard through the Electron permission boundary @s
           electronApp.evaluate(({ clipboard }) => clipboard.readText()),
         )
         .toBe(expected);
-      if (action === "copy") {
+      if (action === "copy-as-rich-text") {
         // The system clipboard carries HTML too, so pasting into Slack keeps bold.
         expect(
           await electronApp.evaluate(({ clipboard }) => clipboard.readHTML()),
@@ -93,8 +93,8 @@ test("writes to the system clipboard through the Electron permission boundary @s
     }
 
     for (const [shortcut, expected] of [
-      ["Meta+c", "selected text"],
-      ["Meta+Shift+c", "**selected text**"],
+      ["Meta+c", "**selected text**"],
+      ["Meta+Shift+c", "selected text"],
     ]) {
       await electronApp.evaluate(({ clipboard }) =>
         clipboard.writeText("before shortcut"),
@@ -136,7 +136,7 @@ test("writes to the system clipboard through the Electron permission boundary @s
 
     await expect
       .poll(() => electronApp.evaluate(({ clipboard }) => clipboard.readText()))
-      .toBe("**selected text**");
+      .toBe("selected text");
   } finally {
     await electronApp.close();
     fs.rmSync(temporaryDirectory, { recursive: true, force: true });

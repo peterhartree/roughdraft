@@ -706,28 +706,32 @@ export function EditorContextMenu({
     }
   }, [close, editor]);
 
+  const selectionMarkdown = useCallback(() => {
+    if (!editor) return "";
+    const slice = editor.state.selection.content();
+    // Keep the selection's block structure (including list wrappers).
+    const container = document.createElement("div");
+    container.appendChild(
+      DOMSerializer.fromSchema(editor.schema).serializeFragment(slice.content),
+    );
+    // The document serializer adds a final newline; snippets don't need it.
+    return toMarkdown(container.innerHTML).replace(/\n$/, "");
+  }, [editor]);
+
   const handleCopy = useCallback(
     async (asMarkdown: boolean) => {
       if (!editor || editor.state.selection.empty) return;
 
       setCopyFailed(false);
       try {
-        const slice = editor.state.selection.content();
-        // Keep the selection's block structure (including list wrappers).
-        const container = document.createElement("div");
-        container.appendChild(
-          DOMSerializer.fromSchema(editor.schema).serializeFragment(
-            slice.content,
-          ),
-        );
-        // The document serializer adds a final newline; snippets don't need it.
-        const markdown = toMarkdown(container.innerHTML).replace(/\n$/, "");
+        const markdown = selectionMarkdown();
         if (asMarkdown) {
           await navigator.clipboard.writeText(markdown);
         } else {
           await writeRichTextToClipboard(
             markdown,
-            editor.view.serializeForClipboard(slice).text,
+            editor.view.serializeForClipboard(editor.state.selection.content())
+              .text,
           );
         }
         close();
@@ -738,7 +742,7 @@ export function EditorContextMenu({
         setPosition((current) => current ?? { x: bounds.left, y: bounds.top });
       }
     },
-    [close, editor],
+    [close, editor, selectionMarkdown],
   );
 
   const handlePasteMarkdown = useCallback(async () => {
@@ -783,7 +787,21 @@ export function EditorContextMenu({
 
         event.preventDefault();
         event.stopPropagation();
-        void handleCopy(true);
+        void handleCopy(false);
+      }}
+      onCopyCapture={(event) => {
+        // Plain copy gives Markdown; rich text is on the context menu and ⇧⌘C.
+        if (
+          !editor?.view.dom.contains(event.target as Node) ||
+          editor.state.selection.empty
+        ) {
+          return;
+        }
+
+        event.preventDefault();
+        event.stopPropagation();
+        event.clipboardData.clearData();
+        event.clipboardData.setData("text/plain", selectionMarkdown());
       }}
       onMouseDownCapture={(event) => {
         if (!editor || !containerRef.current) return;
@@ -1254,28 +1272,32 @@ export function EditorContextMenu({
                   />
                 </>
               ) : null}
-              {(["Copy", "Copy as Markdown"] as const).map((label) => (
-                <Button
-                  key={label}
-                  variant="ghost"
-                  data-testid={`editor-context-menu-action-${toTestIdSegment(label)}`}
-                  className="h-auto w-full justify-between gap-3 rounded-xl px-3 py-2 text-left text-sm font-normal text-slate-700 hover:bg-slate-50 dark:text-slate-300 dark:hover:bg-slate-700"
-                  disabled={!editor || editor.state.selection.empty}
-                  onMouseDown={(event) => event.preventDefault()}
-                  onClick={() => void handleCopy(label === "Copy as Markdown")}
-                >
-                  <span>{label}</span>
-                  <span className="text-[11px] font-medium text-slate-400 dark:text-slate-500">
-                    {usesCommandKey
-                      ? label === "Copy"
-                        ? "⌘C"
-                        : "⇧⌘C"
-                      : label === "Copy"
-                        ? "Ctrl+C"
-                        : "Ctrl+Shift+C"}
-                  </span>
-                </Button>
-              ))}
+              {(["Copy as Markdown", "Copy as rich text"] as const).map(
+                (label) => (
+                  <Button
+                    key={label}
+                    variant="ghost"
+                    data-testid={`editor-context-menu-action-${toTestIdSegment(label)}`}
+                    className="h-auto w-full justify-between gap-3 rounded-xl px-3 py-2 text-left text-sm font-normal text-slate-700 hover:bg-slate-50 dark:text-slate-300 dark:hover:bg-slate-700"
+                    disabled={!editor || editor.state.selection.empty}
+                    onMouseDown={(event) => event.preventDefault()}
+                    onClick={() =>
+                      void handleCopy(label === "Copy as Markdown")
+                    }
+                  >
+                    <span>{label}</span>
+                    <span className="text-[11px] font-medium text-slate-400 dark:text-slate-500">
+                      {usesCommandKey
+                        ? label === "Copy as Markdown"
+                          ? "⌘C"
+                          : "⇧⌘C"
+                        : label === "Copy as Markdown"
+                          ? "Ctrl+C"
+                          : "Ctrl+Shift+C"}
+                    </span>
+                  </Button>
+                ),
+              )}
               {copyFailed ? (
                 <p
                   data-testid="editor-context-menu-copy-error"

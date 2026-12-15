@@ -11,7 +11,7 @@ import {
   writeProjectFile,
 } from "./helpers";
 
-const plainCopyAction = "editor-context-menu-action-copy";
+const richCopyAction = "editor-context-menu-action-copy-as-rich-text";
 const markdownCopyAction = "editor-context-menu-action-copy-as-markdown";
 
 async function captureMenuScreenshot(page: Page, name: string) {
@@ -85,9 +85,9 @@ async function primaryModifier(page: Page) {
   });
 }
 
-function copyShortcutLabel(modifier: string, markdown = false) {
-  if (modifier === "Meta") return markdown ? "⇧⌘C" : "⌘C";
-  return markdown ? "Ctrl+Shift+C" : "Ctrl+C";
+function copyShortcutLabel(modifier: string, richText = false) {
+  if (modifier === "Meta") return richText ? "⇧⌘C" : "⌘C";
+  return richText ? "Ctrl+Shift+C" : "Ctrl+C";
 }
 
 test.describe("rich-text editor copy actions", () => {
@@ -101,7 +101,7 @@ test.describe("rich-text editor copy actions", () => {
     removeMarkdownProject(projectDir);
   });
 
-  test("Copy puts selected formatted text on the clipboard as plain text", async ({
+  test("Copy as rich text puts the selection's text in the plain flavour", async ({
     context,
     page,
   }) => {
@@ -120,11 +120,11 @@ test.describe("rich-text editor copy actions", () => {
     });
     await selectionTarget.click({ button: "right" });
 
-    const copy = page.getByTestId(plainCopyAction);
+    const copy = page.getByTestId(richCopyAction);
     await expect(copy).toBeVisible();
     await expect(copy).toBeEnabled();
     const modifier = await primaryModifier(page);
-    await expect(copy).toContainText(copyShortcutLabel(modifier));
+    await expect(copy).toContainText(copyShortcutLabel(modifier, true));
     await captureMenuScreenshot(page, "selected-context-menu.png");
     await copy.click();
 
@@ -137,7 +137,7 @@ test.describe("rich-text editor copy actions", () => {
     });
   });
 
-  test("Copy also puts the selection on the clipboard as clean rich text", async ({
+  test("Copy as rich text puts the selection on the clipboard as clean HTML", async ({
     context,
     page,
   }) => {
@@ -154,7 +154,7 @@ test.describe("rich-text editor copy actions", () => {
     await editor
       .getByText("formatted phrase", { exact: true })
       .click({ button: "right" });
-    await page.getByTestId(plainCopyAction).click();
+    await page.getByTestId(richCopyAction).click();
 
     await expect
       .poll(() => readClipboard(page))
@@ -197,9 +197,7 @@ test.describe("rich-text editor copy actions", () => {
     await expect(copyAsMarkdown).toBeVisible();
     await expect(copyAsMarkdown).toBeEnabled();
     const modifier = await primaryModifier(page);
-    await expect(copyAsMarkdown).toContainText(
-      copyShortcutLabel(modifier, true),
-    );
+    await expect(copyAsMarkdown).toContainText(copyShortcutLabel(modifier));
     await captureMenuScreenshot(page, "selected-list-context-menu.png");
     await copyAsMarkdown.click();
 
@@ -214,7 +212,7 @@ test.describe("rich-text editor copy actions", () => {
     });
   });
 
-  test("the native copy shortcut copies a formatted selection as plain text", async ({
+  test("the native copy shortcut copies a formatted selection as Markdown only", async ({
     context,
     page,
   }) => {
@@ -232,14 +230,16 @@ test.describe("rich-text editor copy actions", () => {
     const modifier = process.platform === "darwin" ? "Meta" : "Control";
     await page.keyboard.press(`${modifier}+c`);
 
-    await expect.poll(() => readClipboard(page)).toBe("formatted phrase");
-    logE2eEvent("editor-copy.keyboard-plain", {
+    await expect.poll(() => readClipboard(page)).toBe("**formatted phrase**");
+    // No HTML flavour, so rich-text apps paste the Markdown source.
+    expect(Object.keys(await readClipboardItems(page))).toEqual(["text/plain"]);
+    logE2eEvent("editor-copy.keyboard-markdown", {
       action: "copy",
       passed: true,
     });
   });
 
-  test("Cmd+Shift+C copies a formatted selection as Markdown", async ({
+  test("Cmd+Shift+C copies a formatted selection as rich text", async ({
     context,
     page,
   }) => {
@@ -255,14 +255,17 @@ test.describe("rich-text editor copy actions", () => {
     const modifier = await primaryModifier(page);
     await page.keyboard.press(`${modifier}+Shift+c`);
 
-    await expect.poll(() => readClipboard(page)).toBe("**formatted phrase**");
-    logE2eEvent("editor-copy.keyboard-markdown", {
-      action: "copy-as-markdown",
+    await expect.poll(() => readClipboard(page)).toBe("formatted phrase");
+    expect((await readClipboardItems(page))["text/html"]).toContain(
+      "<strong>formatted phrase</strong>",
+    );
+    logE2eEvent("editor-copy.keyboard-rich-text", {
+      action: "copy-as-rich-text",
       passed: true,
     });
   });
 
-  test("does not change the clipboard when the Markdown shortcut has no selection", async ({
+  test("does not change the clipboard when the rich-text shortcut has no selection", async ({
     context,
     page,
   }) => {
@@ -293,7 +296,7 @@ test.describe("rich-text editor copy actions", () => {
     });
   });
 
-  test("does not intercept the Markdown shortcut in the document find input", async ({
+  test("does not intercept the rich-text shortcut in the document find input", async ({
     context,
     page,
   }) => {
@@ -349,7 +352,7 @@ test.describe("rich-text editor copy actions", () => {
       .getByText("formatted phrase", { exact: true })
       .click({ button: "right" });
 
-    const copy = page.getByTestId(plainCopyAction);
+    const copy = page.getByTestId(richCopyAction);
     await expect(copy).toBeEnabled();
     await copy.click();
     await expect.poll(() => readClipboard(page)).toBe("formatted phrase");
@@ -376,7 +379,7 @@ test.describe("rich-text editor copy actions", () => {
     await page.evaluate(() => {
       const clipboard = navigator.clipboard;
       let attempts = 0;
-      // Copy writes rich text with write(); Copy as Markdown uses writeText().
+      // Copy as rich text uses write(); Copy as Markdown uses writeText().
       for (const method of ["write", "writeText"] as const) {
         const original = clipboard[method].bind(clipboard) as (
           data: never,
@@ -404,7 +407,7 @@ test.describe("rich-text editor copy actions", () => {
       .click({ button: "right" });
 
     const menu = page.getByTestId("editor-context-menu");
-    const copy = page.getByTestId(plainCopyAction);
+    const copy = page.getByTestId(richCopyAction);
     await copy.click();
     await expect(page.getByTestId("editor-context-menu-copy-error")).toHaveText(
       "Could not copy. Try again.",
@@ -437,7 +440,7 @@ test.describe("rich-text editor copy actions", () => {
     const paragraph = editor.getByText("There is no selected text here.");
     await paragraph.click({ button: "right" });
 
-    const copy = page.getByTestId(plainCopyAction);
+    const copy = page.getByTestId(richCopyAction);
     const copyAsMarkdown = page.getByTestId(markdownCopyAction);
     await expect(copy).toBeVisible();
     await expect(copyAsMarkdown).toBeVisible();
