@@ -57,6 +57,9 @@
     "onlyBuiltDependencies": [
       "electron",
       "esbuild"
-    ]
+    ],
+    "overrides": {
+      "vite": "^6.4.6"
+    }
   }
 }
