@@ -91,28 +91,55 @@ export class ApiBackend implements StorageBackend {
     return res.json();
   }
 
+  /**
+   * Reports the file changing on disk by asking for it every second, not over
+   * a stream held open: a browser opens at most 6 connections to one host,
+   * shared by all its pages, so six open pages each holding one left every
+   * save queued for ever. A page that isn't visible asks only once it is.
+   */
   watchMarkdownFile(
     relativePath: string,
     onChange: (event: MarkdownFileChangeEvent) => void,
   ): () => void {
-    const source = new EventSource(
-      this.buildUrl("/api/markdown-file/events", { path: relativePath }),
-    );
+    let stopped = false;
+    let known: string | null | undefined;
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    const url = this.buildUrl("/api/markdown-file", { path: relativePath });
 
-    source.addEventListener("change", (event) => {
-      try {
-        onChange(JSON.parse((event as MessageEvent<string>).data));
-      } catch (error) {
-        console.error("Failed to read markdown file change event:", error);
+    const check = async () => {
+      timer = null;
+      if (stopped) return;
+      if (typeof document === "undefined" || !document.hidden) {
+        try {
+          const res = await fetch(url, { cache: "no-store" });
+          let version: string | null | undefined;
+          if (res.status === 404) version = null;
+          else if (res.ok) {
+            const page = (await res.json()) as { version?: string };
+            version =
+              typeof page.version === "string" ? page.version : undefined;
+          }
+          if (!stopped && version !== undefined) {
+            if (known !== undefined && version !== known) {
+              onChange({
+                path: relativePath,
+                exists: version !== null,
+                version,
+              });
+            }
+            known = version;
+          }
+        } catch (error) {
+          console.error("Failed to check the markdown file on disk:", error);
+        }
       }
-    });
-
-    source.onerror = (error) => {
-      console.error("Markdown file event stream failed:", error);
+      if (!stopped) timer = setTimeout(() => void check(), 1000);
     };
+    void check();
 
     return () => {
-      source.close();
+      stopped = true;
+      if (timer) clearTimeout(timer);
     };
   }
 
