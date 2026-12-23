@@ -1259,6 +1259,16 @@ const MarkdownLineBreaks = Extension.create({
   },
 });
 
+const StrikethroughShortcut = Extension.create({
+  name: "strikethroughShortcut",
+
+  addKeyboardShortcuts() {
+    return {
+      "Mod-Shift-x": () => this.editor.commands.toggleStrike(),
+    };
+  },
+});
+
 export function createEditorExtensions(
   placeholder: string,
   options?: Pick<MarkdownOptions, "resolveFileUrl" | "resolveLinkUrl">,
@@ -1275,6 +1285,7 @@ export function createEditorExtensions(
     LooseLists,
     MarkdownSourceDetails,
     MarkdownLineBreaks,
+    StrikethroughShortcut,
     MarkdownAlerts,
     Placeholder.configure({
       placeholder,

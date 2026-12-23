@@ -12,6 +12,7 @@ import {
   ListOrdered,
   MessageSquarePlus,
   Quote,
+  Strikethrough,
   Trash2,
   X,
 } from "lucide-react";
@@ -186,12 +187,14 @@ function findActiveLinkAnchor(
 
 function SelectionMenuButton({
   label,
+  shortcut,
   icon,
   active = false,
   disabled = false,
   onClick,
 }: {
   label: string;
+  shortcut?: string;
   icon: ReactNode;
   active?: boolean;
   disabled?: boolean;
@@ -224,6 +227,7 @@ function SelectionMenuButton({
       <TooltipTrigger render={button} />
       <TooltipContent data-testid="selection-menu-action-tooltip">
         {label}
+        {shortcut ? <span className="opacity-70">{shortcut}</span> : null}
       </TooltipContent>
     </Tooltip>
   );
@@ -274,6 +278,7 @@ export function EditorContextMenu({
     selector: ({ editor: currentEditor }) => ({
       isBoldActive: currentEditor?.isActive("bold") ?? false,
       isItalicActive: currentEditor?.isActive("italic") ?? false,
+      isStrikeActive: currentEditor?.isActive("strike") ?? false,
       isCodeActive: currentEditor?.isActive("code") ?? false,
       isBulletListActive: currentEditor?.isActive("bulletList") ?? false,
       isOrderedListActive: currentEditor?.isActive("orderedList") ?? false,
@@ -287,6 +292,8 @@ export function EditorContextMenu({
         currentEditor?.can().chain().focus().toggleBold().run() ?? false,
       canToggleItalic:
         currentEditor?.can().chain().focus().toggleItalic().run() ?? false,
+      canToggleStrike:
+        currentEditor?.can().chain().focus().toggleStrike().run() ?? false,
       canToggleCode:
         currentEditor?.can().chain().focus().toggleCode().run() ?? false,
       canToggleBulletList:
@@ -306,6 +313,7 @@ export function EditorContextMenu({
   }) ?? {
     isBoldActive: false,
     isItalicActive: false,
+    isStrikeActive: false,
     isCodeActive: false,
     isBulletListActive: false,
     isOrderedListActive: false,
@@ -314,6 +322,7 @@ export function EditorContextMenu({
     activeCriticChangeId: null,
     canToggleBold: false,
     canToggleItalic: false,
+    canToggleStrike: false,
     canToggleCode: false,
     canToggleBulletList: false,
     canToggleOrderedList: false,
@@ -885,6 +894,14 @@ export function EditorContextMenu({
                 active={selectionMenuState.isItalicActive}
                 disabled={!selectionMenuState.canToggleItalic}
                 onClick={() => editor?.chain().focus().toggleItalic().run()}
+              />
+              <SelectionMenuButton
+                label="Strikethrough"
+                shortcut={usesCommandKey ? "⇧⌘X" : "Ctrl+Shift+X"}
+                icon={<Strikethrough className="size-4" />}
+                active={selectionMenuState.isStrikeActive}
+                disabled={!selectionMenuState.canToggleStrike}
+                onClick={() => editor?.chain().focus().toggleStrike().run()}
               />
               <SelectionMenuButton
                 label="Inline code"

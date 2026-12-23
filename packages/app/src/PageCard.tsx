@@ -1221,9 +1221,10 @@ const RichTextEditorSurface = memo(function RichTextEditorSurface({
             return true;
           }
 
-          // Handle Cut (Ctrl+X / Cmd+X)
+          // Handle Cut (Ctrl+X / Cmd+X); with Shift it toggles strikethrough.
           if (
             (event.metaKey || event.ctrlKey) &&
+            !event.shiftKey &&
             event.key.toLowerCase() === "x"
           ) {
             const { selection } = view.state;
